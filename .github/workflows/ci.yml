@@ -1,0 +1,60 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  core:
+    name: Test, type-check, build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '26'
+          cache: npm
+      - run: npm ci --no-audit --no-fund
+      - run: npx vitest run
+      - run: npx tsc --noEmit
+      - run: npm run build
+      - name: npm pack
+        run: |
+          mkdir -p "$RUNNER_TEMP/core"
+          npm pack --pack-destination "$RUNNER_TEMP/core"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: core-tgz
+          path: ${{ runner.temp }}/core/*.tgz
+          if-no-files-found: error
+
+  go:
+    name: In step with the Go module
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v7
+        with:
+          go-version: stable
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '26'
+      # On main the Go module may be ahead of the last tag: check against
+      # its main branch there, and against the tag of package.json's
+      # version on a tag.
+      - if: github.ref_type != 'tag'
+        uses: actions/checkout@v7
+        with:
+          repository: florinp/tungsten
+          path: .tungsten
+      - name: Regenerate the shared files
+        run: |
+          if [ -d .tungsten ]; then export TUNGSTEN_DIR=.tungsten; fi
+          scripts/sync-go.sh
+      - name: Fail if they changed
+        run: git diff --exit-code -- src/wire.gen.ts src/testdata/conditions.json
