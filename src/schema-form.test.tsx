@@ -266,6 +266,24 @@ describe('schema forms', () => {
     expect((screen.getByLabelText('Slug') as HTMLInputElement).value).toBe('hello-world');
   });
 
+  it('clears the error of a field a live field fills in', async () => {
+    inertia.errors = { title: 'The Title field is required.', slug: 'The Slug field is required.' };
+    inertia.request.mockResolvedValue({ status: 200, data: JSON.stringify({ set: { slug: 'hello-world' }, patch: [] }) });
+    const nodes: Node[] = [text('title', 'Title', { live: { on: 'blur' } }), text('slug', 'Slug')];
+    render(<Form nodes={nodes} record={{ title: '', slug: '' }} />);
+    expect(screen.getAllByRole('alert').map((e) => e.textContent)).toEqual(['The Title field is required.', 'The Slug field is required.']);
+
+    const title = screen.getByLabelText('Title');
+    fireEvent.focus(title);
+    fireEvent.change(title, { target: { value: 'Hello world' } });
+    await act(async () => {
+      fireEvent.blur(title);
+    });
+
+    expect((screen.getByLabelText('Slug') as HTMLInputElement).value).toBe('hello-world');
+    expect(screen.queryAllByRole('alert')).toEqual([]);
+  });
+
   it('replaces a node inside one repeater item only', async () => {
     const icon = (label: string, scope: string): Node => ({ ...text('links.*.icon', label), scope });
     inertia.request.mockResolvedValue({ status: 200, data: JSON.stringify({ set: {}, patch: [icon('Note icon', 'links.1')] }) });

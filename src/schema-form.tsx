@@ -124,8 +124,13 @@ export function useSchemaForm({ action, method, defaultValues, nodes, schema = '
           if (res.status !== 200 || !res.data) throw new Error(`Tungsten: the eval request answered ${res.status}.`);
           return res.data;
         },
-        set: (path, value) =>
-          form.setValue(formPath(path, simple), hydrateAt(path, value, simple), { shouldDirty: true, shouldValidate: false }),
+        set: (path, value) => {
+          const at = formPath(path, simple);
+          form.setValue(at, hydrateAt(path, value, simple), { shouldDirty: true, shouldValidate: false });
+          // A value filled in for the user answers the error it had, as one
+          // they type does; the server says again if it doesn't.
+          form.clearErrors(at);
+        },
         patch: (nodes) => setPatches((current) => ({ ...current, ...keyed(nodes) })),
         onError: (error) => console.warn(error),
       }),
