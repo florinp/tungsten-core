@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // The tungsten bin, run by `laravel tungsten:install` and `tungsten:upgrade`.
 //
-//   npx tungsten sync florinp/tungsten-registry/panel#v1.0.0 [more items...]
+//   npx tungsten sync florinp/tungsten-registry/panel#v0.2.0 [more items...]
 //
 // An item is anything the shadcn CLI installs: a GitHub address, as
 // tungsten:install passes, or a path to a built item JSON file.
