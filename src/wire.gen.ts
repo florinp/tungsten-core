@@ -1383,6 +1383,11 @@ export interface Cell {
   tooltip?: string;
   /** Image is the URL of an image column's image. */
   image?: string;
+  /**
+   * Items are a badge column's values, one badge each, when the value is
+   * a list, such as a post's tags.
+   */
+  items?: string[];
 }
 
 /** RowAction is a record action's state for one row. */
