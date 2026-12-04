@@ -1273,6 +1273,12 @@ export interface ActionProps {
    * action does.
    */
   tableQuery?: boolean;
+  /**
+   * Disabled shows the action without letting it run, and Tooltip says
+   * why: the user may not run it, and the denial gave a reason.
+   */
+  disabled?: boolean;
+  tooltip?: string;
 }
 
 /** ActionModal describes an action's modal. */
@@ -1393,6 +1399,11 @@ export interface Cell {
 /** RowAction is a record action's state for one row. */
 export interface RowAction {
   disabled: boolean;
+  /**
+   * Tooltip says why a disabled action may not run, when its denial gave
+   * a reason.
+   */
+  tooltip?: string;
   /** URL is set for URL actions, such as the edit link. */
   url?: string;
 }
