@@ -34,3 +34,7 @@ CI fails when either file differs from what the Go module produces.
 ## Versions
 
 The package's version is the Go module's and the registry's. All three are released together, with the same `v<version>` tag in each repository.
+
+## License
+
+MIT. See [LICENSE](LICENSE).
