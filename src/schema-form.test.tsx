@@ -401,4 +401,24 @@ describe('schema forms', () => {
     });
     expect(screen.getByLabelText('Town')).toBeTruthy();
   });
+
+  it('opens the page a submit lands on at its top, and keeps the scroll of a page it stays on', async () => {
+    const { router } = await import('@inertiajs/react');
+    const visit = vi.mocked(router.visit);
+    visit.mockClear();
+    let submit = async () => {};
+    function Submitting() {
+      submit = useSchemaForm({ action: '/admin/posts', method: 'post', defaultValues: {}, nodes: [] }).submit;
+      return null;
+    }
+    render(<Submitting />);
+    window.history.replaceState(null, '', '/admin/posts/create');
+    await act(() => submit());
+
+    const keep = visit.mock.calls[0]![1]!.preserveScroll as (page: { url: string }) => boolean;
+    // A create opens the new record's page, at its top.
+    expect(keep({ url: '/admin/posts/43/edit' })).toBe(false);
+    // A failed submit, or a save, stays where the user was.
+    expect(keep({ url: '/admin/posts/create' })).toBe(true);
+  });
 });

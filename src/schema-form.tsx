@@ -163,11 +163,15 @@ export function useSchemaForm({ action, method, defaultValues, nodes, schema = '
       },
     };
     if (send) return send(state(), events);
+    const from = window.location.pathname;
     router.visit(action, {
       method,
       data: state() as Record<string, never>,
       errorBag,
-      preserveScroll: true,
+      // A submit that stays on its page, as a save or a failed one does,
+      // keeps the scroll; one that opens another page, as a create opens
+      // the new record's, opens it at the top.
+      preserveScroll: (page) => new URL(page.url, window.location.origin).pathname === from,
       // Keep what the user typed when validation fails; otherwise the page
       // remounts with the record as saved.
       preserveState: 'errors',
