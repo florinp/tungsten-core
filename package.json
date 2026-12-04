@@ -18,7 +18,7 @@
     }
   },
   "bin": {
-    "tungsten": "./bin/tungsten.mjs"
+    "tungsten": "bin/tungsten.mjs"
   },
   "files": [
     "dist",

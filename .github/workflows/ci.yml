@@ -58,3 +58,50 @@ jobs:
           scripts/sync-go.sh
       - name: Fail if they changed
         run: git diff --exit-code -- src/wire.gen.ts src/testdata/conditions.json
+
+  publish:
+    name: Publish to npm
+    # Only a version tag publishes, and only once both checks above passed
+    # on it. npm's trusted publisher for this package names this file
+    # (ci.yml): rename it and publishing stops until npmjs.com is updated.
+    if: github.ref_type == 'tag'
+    needs: [core, go]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write # OIDC token for npm trusted publishing and provenance
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '26'
+          registry-url: 'https://registry.npmjs.org'
+          package-manager-cache: false # no cache in a build that is published
+      - name: Check the tag matches package.json
+        id: version
+        run: |
+          version=$(node -p 'require("./package.json").version')
+          if [ "$GITHUB_REF_NAME" != "v$version" ]; then
+            echo "::error::Tag $GITHUB_REF_NAME does not match package.json version $version"
+            exit 1
+          fi
+          name=$(node -p 'require("./package.json").name')
+          if npm view "$name@$version" version >/dev/null 2>&1; then
+            echo "::notice::$name@$version is already on npm, nothing to publish"
+            echo "published=true" >> "$GITHUB_OUTPUT"
+          fi
+          # A prerelease (1.0.0-beta.1) goes out under "next", not "latest".
+          case "$version" in
+            *-*) echo "dist_tag=next" >> "$GITHUB_OUTPUT" ;;
+            *) echo "dist_tag=latest" >> "$GITHUB_OUTPUT" ;;
+          esac
+      - if: steps.version.outputs.published != 'true'
+        run: npm ci --no-audit --no-fund
+      - if: steps.version.outputs.published != 'true'
+        run: npx vitest run
+      # Staged, not published: the version goes live only once a maintainer
+      # approves it with 2FA, on the package's Staged Packages tab on
+      # npmjs.com or with `npm stage approve <id>`. The trusted publisher
+      # allows staging only. prepack builds dist/ before the tarball is made.
+      - if: steps.version.outputs.published != 'true'
+        run: npm stage publish --tag "${{ steps.version.outputs.dist_tag }}"
