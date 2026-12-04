@@ -1,9 +1,38 @@
 // @vitest-environment jsdom
 import { act, renderHook } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { useSearchTerm } from './table-hooks.js';
+import { useSearchTerm, useTable } from './table-hooks.js';
+import type { Node, TableState } from './wire.gen.js';
 
-vi.mock('@inertiajs/react', () => ({ router: {}, usePoll: () => undefined, usePage: () => ({ props: {} }) }));
+const inertia = vi.hoisted(() => ({ props: {} as Record<string, unknown>, get: vi.fn() }));
+
+vi.mock('@inertiajs/react', () => ({ router: { get: inertia.get }, usePoll: () => undefined, usePage: () => ({ props: inertia.props }) }));
+
+describe('useTable', () => {
+  const state: TableState = { sort: 'title', page: 1, perPage: 10, search: '', searchColumns: {}, filters: {}, columns: [], hidden: [], indicators: [], group: '', reordering: false };
+  const node = { id: 'table', type: 'table', props: { tableId: 'posts', perPageOptions: [10] }, children: [] } as unknown as Node;
+
+  beforeEach(() => {
+    inertia.get.mockReset();
+    inertia.props = { page: { route: 'admin.posts.index' }, data: { tables: { posts: { rows: [], state, meta: {} } } } };
+  });
+
+  it("shows a new sort at once, and the table's own once its rows arrive", () => {
+    const { result } = renderHook(() => useTable(node));
+    expect(result.current.sortDirection('title')).toBe('asc');
+
+    act(() => result.current.sortBy('title'));
+    expect(result.current.sortDirection('title')).toBe('desc');
+    expect(result.current.loading).toBe(false);
+    const options = inertia.get.mock.calls[0]![2];
+    act(() => options.onStart());
+    expect(result.current.loading).toBe(true);
+
+    act(() => options.onFinish());
+    expect(result.current.loading).toBe(false);
+    expect(result.current.sortDirection('title')).toBe('asc');
+  });
+});
 
 describe('useSearchTerm', () => {
   beforeEach(() => vi.useFakeTimers());

@@ -42,6 +42,8 @@ export function useTable(node: Node) {
   const page = useAdminPage().props;
   const tabCounts = page.data?.tabs?.[props.tableId];
   const [loading, setLoading] = useState(false);
+  // A sort the user asked for shows at once, before its rows arrive.
+  const [pendingSort, setPendingSort] = useState<string | null>(null);
   const only = [`data.tables.${props.tableId}`, ...(props.reloads ?? [])];
   const defaults: TableDefaults = { perPage: props.perPageOptions[0] ?? 10, tab: props.tabs?.[0]?.id, persist: props.persist };
   const state = data?.state;
@@ -58,16 +60,21 @@ export function useTable(node: Node) {
       preserveScroll: true,
       replace: true,
       onStart: () => setLoading(true),
-      onFinish: () => setLoading(false),
+      onFinish: () => {
+        setLoading(false);
+        setPendingSort(null);
+      },
     });
   };
 
   const filters: Filters = state?.filters ?? {};
+  const sort = pendingSort ?? state?.sort ?? '';
   const columns = (node.children ?? []).map((c) => c.props as ColumnProps);
 
   return {
     props,
     data,
+    /** loading reports whether a change to the table is waiting for its rows. */
     loading,
     /** The record counts of the tabs that show one, once they have loaded. */
     tabCounts,
@@ -84,8 +91,12 @@ export function useTable(node: Node) {
      */
     headerActionSelection: (action: Node): Selection | undefined =>
       (action.props as ActionProps).tableQuery && state ? querySelection(state, defaults) : undefined,
-    sortDirection: (column: string): SortDirection => sortDirection(state?.sort ?? '', column),
-    sortBy: (column: string) => visit({ sort: nextSort(state?.sort ?? '', column) }),
+    sortDirection: (column: string): SortDirection => sortDirection(sort, column),
+    sortBy: (column: string) => {
+      const next = nextSort(sort, column);
+      setPendingSort(next);
+      visit({ sort: next });
+    },
     goToPage: (page: number) => visit({ page }),
     setPerPage: (perPage: number) => visit({ perPage }),
     search: (term: string) => visit({ search: term }),
