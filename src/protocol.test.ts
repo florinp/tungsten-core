@@ -1,5 +1,6 @@
+import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { checkProtocol } from './protocol.js';
+import { checkProtocol, VERSION } from './protocol.js';
 
 describe('checkProtocol', () => {
   it('accepts the same protocol and version', () => {
@@ -30,5 +31,14 @@ describe('checkProtocol messages', () => {
     expect(checkProtocol({ protocol: 2, version: '0.2.0' }, { protocol: 1, version: '0.1.0' }).message).toBe(
       'The admin UI speaks protocol 1, but the server speaks protocol 2. Run `laravel tungsten:upgrade` to update the installed UI.',
     );
+  });
+});
+
+describe('VERSION', () => {
+  // The client sends VERSION to compare with the server's panel.Version, so
+  // a release whose VERSION lags package.json warns on every page.
+  it('is the version in package.json', () => {
+    const pkg = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8'));
+    expect(VERSION).toBe(pkg.version);
   });
 });
