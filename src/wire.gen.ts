@@ -1336,10 +1336,11 @@ export interface RowGroup {
 /**
  * TableSummaries are the columns' summaries by column name: over the rows
  * of the page, when there is more than one page, and over every matching
- * record.
+ * record. Page is null, not left out, when there is one page: a partial
+ * reload keeps the value of a key it doesn't get.
  */
 export interface TableSummaries {
-  page?: Record<string, SummaryValue[]>;
+  page: Record<string, SummaryValue[]> | null;
   all: Record<string, SummaryValue[]>;
 }
 
