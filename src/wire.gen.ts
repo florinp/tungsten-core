@@ -1353,6 +1353,11 @@ export interface SummaryValue {
 /** Row is one record in a table, already formatted on the server. */
 export interface Row {
   key: string;
+  /**
+   * Title names the record, as its page does, for a confirmation that
+   * should say which record it is about.
+   */
+  title?: string;
   /** Group is the key of the row's group, when the rows are grouped. */
   group?: string;
   /** Cells holds the visible columns' cells by column name. */

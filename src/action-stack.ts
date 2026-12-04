@@ -10,6 +10,8 @@ export interface ActionEntry {
   action: Node;
   /** The record a record action runs on. */
   recordKey?: string;
+  /** The record's title, for a confirmation to name it. */
+  recordTitle?: string;
   /** The records a bulk action runs on. */
   selection?: Selection;
   /** Props to reload after a run, such as ["data.tables.main"]; all when unset. */

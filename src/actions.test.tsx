@@ -148,4 +148,16 @@ describe('action stack', () => {
     act(() => api.close(entries[0]!.key));
     expect(entries).toHaveLength(0);
   });
+
+  it('keeps the title of the record a confirmation is about', () => {
+    const remove: Node = { id: 'table.main.record.delete', type: 'action', props: { name: 'delete', label: 'Delete', color: 'danger', kind: 'run', requiresConfirmation: true } };
+    render(
+      <ActionStackProvider>
+        <Probe />
+      </ActionStackProvider>,
+    );
+
+    act(() => api.open(remove, { recordKey: '7', recordTitle: 'Hello' }));
+    expect(entries[0]?.recordTitle).toBe('Hello');
+  });
 });

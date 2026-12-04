@@ -12,6 +12,8 @@ import type { ActionOutcome, ActionProps, ActionRun, MountRequest, MountResult, 
 export interface RunActionOptions {
   /** The record the action runs on, for record actions. */
   recordKey?: string;
+  /** The record's title, for a confirmation to name it. */
+  recordTitle?: string;
   /** The records a bulk action runs on. */
   selection?: Selection;
   /** The state of the action's modal form. */
@@ -110,7 +112,7 @@ export function useActions() {
 function openAction(ctx: Actions, action: Node, options: RunActionOptions) {
   const props = action.props as ActionProps;
   if (props.kind !== 'run') return;
-  const entry = { action, recordKey: options.recordKey, selection: options.selection, only: options.only, onSuccess: options.onSuccess };
+  const entry = { action, recordKey: options.recordKey, recordTitle: options.recordTitle, selection: options.selection, only: options.only, onSuccess: options.onSuccess };
   if (!props.modal && !props.requiresConfirmation) {
     const key = ctx.stack.push(entry);
     return runEntry(ctx, key, options.data ?? {}, { onFinish: () => ctx.stack.get(key) && ctx.stack.close(key) });
