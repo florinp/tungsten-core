@@ -88,8 +88,11 @@ describe('PanelTheme', () => {
 
   it('switches to the dark set when the mode changes', () => {
     render(<PanelTheme theme={theme()} />);
+    expect(root.style.colorScheme).toBe('light');
     act(() => setSystemDark(true));
     expect(root.classList.contains('dark')).toBe(true);
+    // Native controls, such as scrollbars, follow the mode too.
+    expect(root.style.colorScheme).toBe('dark');
     expect(root.style.getPropertyValue('--primary')).toBe('oklch(0.7 0.2 300)');
     // The light-only variable is gone in dark mode.
     expect(root.style.getPropertyValue('--radius')).toBe('');

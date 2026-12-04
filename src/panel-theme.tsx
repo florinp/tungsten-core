@@ -32,10 +32,10 @@ export interface PanelThemeProps {
 
 /**
  * PanelTheme applies a panel's theme to the document (ADR-009): the custom
- * properties of the current mode as inline styles on <html>, the dark class,
- * the font, and the locale's lang and dir. It swaps the set when the mode
- * changes, and puts back what was there when it unmounts or the theme
- * changes, so two panels' themes never mix. It renders nothing.
+ * properties of the current mode as inline styles on <html>, the dark class
+ * and color-scheme, the font, and the locale's lang and dir. It swaps the
+ * set when the mode changes, and puts back what was there when it unmounts
+ * or the theme changes, so two panels' themes never mix. It renders nothing.
  */
 export function PanelTheme({ theme, locale }: PanelThemeProps) {
   const { resolved } = useAppearance(theme.darkMode);
@@ -46,12 +46,15 @@ export function PanelTheme({ theme, locale }: PanelThemeProps) {
     const root = document.documentElement;
     const wasDark = root.classList.contains('dark');
     root.classList.toggle('dark', resolved === 'dark');
+    // color-scheme gives native parts, such as scrollbars, the mode's colours.
+    const restoreScheme = setStyles(root, { 'color-scheme': resolved });
     const restoreVars = setStyles(root, JSON.parse(vars) as Record<string, string>);
     const restoreFont = font ? setStyles(root, { 'font-family': font }) : () => {};
 
     return () => {
       restoreFont();
       restoreVars();
+      restoreScheme();
       root.classList.toggle('dark', wasDark);
     };
   }, [resolved, vars, font]);
