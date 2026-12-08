@@ -16,7 +16,7 @@ vi.mock('@inertiajs/react', () => ({
   usePage: () => ({
     props: {
       errors: inertia.errors,
-      tungsten: { panel: { id: 'admin', path: '/admin', brand: 'Admin' }, messages: { 'actions.unavailable': 'This action is unavailable.' } },
+      tungsten: { panel: { id: 'admin', path: '/admin', brand: 'Admin' }, messages: { 'actions.unavailable': 'This action is unavailable.', 'errors.expired': 'The page expired. Try again.' } },
       page: { route: 'admin.posts.index', signature: 'sig', kind: 'resource.list', actions: [], body: [] },
     },
   }),
@@ -132,6 +132,21 @@ describe('action stack', () => {
     act(() => api.open(edit, { recordKey: '7' }));
     await waitFor(() => expect(screen.getByTestId('errors-table.main.record.edit').textContent).toContain('The title field is required.'));
     expect(screen.getByTestId('page-errors').textContent).toBe('{}');
+  });
+
+  it('says the page expired when the server refuses the CSRF token', async () => {
+    inertia.request.mockRejectedValueOnce({
+      response: { status: 403, data: '{"message":"CSRF token mismatch."}', headers: { 'x-csrf-error': 'token-mismatch' } },
+    });
+    render(
+      <ActionStackProvider>
+        <Probe />
+      </ActionStackProvider>,
+    );
+
+    act(() => api.open(edit, { recordKey: '7' }));
+    await waitFor(() => expect(entries[0]?.status).toBe('failed'));
+    expect(entries[0]?.message).toBe('The page expired. Try again.');
   });
 
   it('marks a failed mount instead of opening the form', async () => {

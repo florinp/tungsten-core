@@ -9,6 +9,12 @@ export interface Progress {
 export interface JSONResponse<T> {
   status: number;
   data: T | undefined;
+  /**
+   * expired is true when the server refused the request's CSRF token, as
+   * Laravel for Go 0.3 does with a 403 and an `X-CSRF-Error: token-mismatch`
+   * header, such as after the session ended: reloading the page fixes it.
+   */
+  expired?: boolean;
 }
 
 export interface SendOptions {
@@ -23,8 +29,8 @@ export interface SendOptions {
 /**
  * send sends a request to a panel endpoint through Inertia's HTTP client,
  * which adds the CSRF header, and returns the status and decoded body. An
- * error status is returned too, not thrown; a network failure or an abort
- * throws.
+ * error status is returned too, not thrown, with expired set for a refused
+ * CSRF token; a network failure or an abort throws.
  */
 export async function send<T>({ method, url, data, signal, onUploadProgress }: SendOptions): Promise<JSONResponse<T>> {
   const headers: Record<string, string> = { Accept: 'application/json', 'X-Requested-With': 'XMLHttpRequest' };
@@ -34,15 +40,26 @@ export async function send<T>({ method, url, data, signal, onUploadProgress }: S
     const res = await http.getClient().request({ method, url, data, headers, signal, onUploadProgress });
     return { status: res.status, data: decode<T>(res.data) };
   } catch (error) {
-    const response = (error as { response?: { status: number; data: string } }).response;
-    if (response) return { status: response.status, data: decode<T>(response.data) };
-    throw error;
+    const response = (error as { response?: { status: number; data: string; headers?: Record<string, string> } }).response;
+    if (!response) throw error;
+    const result: JSONResponse<T> = { status: response.status, data: decode<T>(response.data) };
+    if (csrfRefused(response.headers)) result.expired = true;
+    return result;
   }
 }
 
 /** postJSON posts body as JSON to a panel endpoint; see send. */
 export function postJSON<T>(url: string, body: unknown): Promise<JSONResponse<T>> {
   return send<T>({ method: 'post', url, data: body });
+}
+
+/** csrfRefused reports whether headers say the CSRF token was refused. */
+function csrfRefused(headers: Record<string, string> | undefined): boolean {
+  if (!headers) return false;
+  for (const [name, value] of Object.entries(headers)) {
+    if (name.toLowerCase() === 'x-csrf-error') return value === 'token-mismatch';
+  }
+  return false;
 }
 
 function decode<T>(data: unknown): T | undefined {

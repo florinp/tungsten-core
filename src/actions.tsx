@@ -135,6 +135,10 @@ async function mountEntry(ctx: Actions, key: number) {
       ctx.stack.update(key, { status: 'ready', mount: res.data });
       return;
     }
+    if (res.expired) {
+      ctx.stack.update(key, { status: 'failed', message: t('errors.expired') });
+      return;
+    }
     const message =
       res.status === 403 ? t('actions.unavailable') : res.status === 404 ? t('actions.modal.record-missing') : t('actions.modal.load-failed-status', { status: res.status });
     ctx.stack.update(key, { status: 'failed', message: res.data?.message || message });
