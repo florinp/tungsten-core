@@ -2,7 +2,7 @@ import { createTranslator } from './i18n.js';
 import { PROTOCOL } from './wire.gen.js';
 
 /** The version of this package, which matches the Go module's. */
-export const VERSION = '0.2.3';
+export const VERSION = '0.3.0';
 
 export interface ProtocolCheck {
   status: 'ok' | 'warning' | 'error';
