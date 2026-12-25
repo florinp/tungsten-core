@@ -14,7 +14,9 @@ export interface Translate {
   /**
    * choice picks the form of a "|"-separated message for count: "{1} One
    * post|[2,*] :count posts", or "One post|:count posts" by the locale's
-   * plural rules. :count is filled with count.
+   * plural rules. A message with plural categories, "{one} …|{few} …|[*,*]
+   * …", which Go makes of a catalogue's plural objects, picks by those rules
+   * too. :count is filled with count.
    */
   choice(key: string, count: number, args?: Args): string;
 }
@@ -58,7 +60,7 @@ export function choose(text: string, n: number, locale = 'en'): string {
   const plain: string[] = [];
   for (const raw of forms) {
     const form = raw.trim();
-    const body = matchesCount(form, n);
+    const body = matchesCount(form, n, locale);
     if (body !== null) return body;
     if (!form.startsWith('{') && !form.startsWith('[')) plain.push(form);
   }
@@ -68,11 +70,24 @@ export function choose(text: string, n: number, locale = 'en'): string {
   return plain[1]!;
 }
 
-/** matchesCount returns form without a leading "{n}", "[a,b]" or "[a,*]" matching n, or null. */
-function matchesCount(form: string, n: number): string | null {
+/** uncounted returns text, or its other form when Go made it of an object of plural forms. */
+function uncounted(text: string): string {
+  const other = '[*,*] ';
+  const at = text.lastIndexOf(`|${other}`);
+
+  return at < 0 ? text : text.slice(at + 1 + other.length);
+}
+
+/**
+ * matchesCount returns form without a leading "{n}", "[a,b]", "[a,*]" or
+ * plural category of locale, such as "{few}", matching n, or null.
+ */
+function matchesCount(form: string, n: number, locale: string): string | null {
   if (form.startsWith('{')) {
     const end = form.indexOf('}');
     if (end < 0) return null;
+    const name = form.slice(1, end);
+    if (name === pluralRules(locale).select(n)) return form.slice(end + 1).trim();
     const match = form
       .slice(1, end)
       .split(',')
@@ -97,7 +112,7 @@ function matchesCount(form: string, n: number): string | null {
 /** createTranslator returns a Translate over messages, for locale's plural rules. */
 export function createTranslator(messages: Record<string, string> | undefined, locale = 'en'): Translate {
   const lookup = messages ?? {};
-  const t = ((key: string, args?: Args) => fill(lookup[key] ?? key, args)) as Translate;
+  const t = ((key: string, args?: Args) => fill(uncounted(lookup[key] ?? key), args)) as Translate;
   t.choice = (key, count, args) => fill(choose(lookup[key] ?? key, count, locale), { count, ...args });
 
   return t;
@@ -133,7 +148,8 @@ function pluralRules(locale: string): Intl.PluralRules {
   let found = rules.get(locale);
   if (!found) {
     try {
-      found = new Intl.PluralRules(locale);
+      // Laravel spells a region pt_BR, which Intl refuses.
+      found = new Intl.PluralRules(locale.replaceAll('_', '-'));
     } catch {
       found = new Intl.PluralRules('en');
     }
