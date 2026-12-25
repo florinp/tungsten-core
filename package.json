@@ -1,6 +1,6 @@
 {
   "name": "@tungsten-admin/core",
-  "version": "0.5.0",
+  "version": "0.5.1",
   "description": "Headless runtime for Tungsten admin panels: wire types, renderer registry, form, table and action hooks.",
   "license": "MIT",
   "repository": {
