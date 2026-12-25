@@ -89,3 +89,21 @@ describe('formatDateTime', () => {
     expect(formatDateTime('2026-12-04T14:05:00Z', 'not a locale!')).toBe(new Date('2026-12-04T14:05:00Z').toLocaleString());
   });
 });
+
+describe('plural categories', () => {
+  const text = '{0} Žádné|{few} :count příspěvky|{one} :count příspěvek|[*,*] :count příspěvků';
+  const t = createTranslator({ posts: text }, 'cs');
+
+  it('picks the form of the locale, exact numbers first', () => {
+    expect([0, 1, 3, 5, 22].map((n) => t.choice('posts', n))).toEqual(['Žádné', '1 příspěvek', '3 příspěvky', '5 příspěvků', '22 příspěvků']);
+  });
+
+  it('uses the other form without a count to choose by', () => {
+    expect(t('posts', { count: 9 })).toBe('9 příspěvků');
+  });
+
+  it('knows a region spelled with an underscore', () => {
+    // French counts 0 as one; English, the fallback, does not.
+    expect(createTranslator({ posts: '{one} un|[*,*] des' }, 'fr_CA').choice('posts', 0)).toBe('un');
+  });
+});
